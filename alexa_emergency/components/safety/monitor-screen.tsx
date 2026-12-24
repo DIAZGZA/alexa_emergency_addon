@@ -22,6 +22,7 @@ import { ConfirmationPrompt } from "@/components/safety/confirmation-prompt"
 import { SetupWizard } from "@/components/safety/setup-wizard"
 import { SystemTestCard } from "@/components/safety/system-test"
 import { Button } from "@/components/ui/button"
+import { MicSourceSelect } from "@/components/safety/mic-source-select"
 import type { ClassifierStatus } from "@/hooks/use-sound-triggers"
 import { useSafetyMonitor, type Detection } from "@/hooks/use-safety-monitor"
 import { BUFFER_SECONDS } from "@/lib/audio/audio-settings"
@@ -187,6 +188,12 @@ function MainScreen({
           </div>
           {audio.status === "error" && (
             <p className="m-0 text-sm text-[#e2b78e]">{audio.error}</p>
+          )}
+          {!listening && (
+            <MicSourceSelect
+              language={monitor.language}
+              disabled={audio.status === "starting"}
+            />
           )}
           <Button
             className={`h-12 min-w-48 rounded-xl text-base font-semibold ${listening ? "border border-[#2383a3] bg-[#102c42] text-[#a4efff] hover:bg-[#163951]" : "bg-[#00c8f4] text-[#06131c] hover:bg-[#59ddf5]"}`}

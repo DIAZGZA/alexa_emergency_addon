@@ -1,5 +1,17 @@
 # Cambios
 
+## 1.5.0
+- **Micrófono ESP32 (Fase A).** El Guardián puede escuchar por un ESP32 (ESPHome
+  `microphone_http_stream`, PCM S16LE 16 kHz) además del micro del navegador. Nuevo
+  selector **"Fuente de audio"** en el panel, visible si configuras micros en la
+  opción `esp32_mics` (lista de `name` + `url`). El audio del ESP32 se reenvía por
+  el **mismo origen** (rutas `GET /api/mic-sources` y `GET /api/mic-stream`) para
+  evitar el bloqueo *mixed-content*, y alimenta el mismo detector de sonidos (YAMNet)
+  y los fragmentos para STT.
+  - Nota: el reconocimiento de **voz en vivo** sigue usando el micro del navegador
+    (la Web Speech API no admite fuente externa). La detección de sonidos y la
+    transcripción por fragmento sí usan el audio del ESP32.
+
 ## 1.4.0
 - **Interfaz traducida.** Toda la UI (asistente, pantalla principal, prueba del
   sistema y contactos) sigue el idioma elegido: **español**, inglés y árabe

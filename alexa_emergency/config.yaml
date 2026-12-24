@@ -1,5 +1,5 @@
 name: "Guardián de Emergencias por Voz"
-version: "1.4.0"
+version: "1.5.0"
 slug: "alexa_emergency"
 description: "Monitor por micrófono que detecta caídas, gritos y alarmas y avisa a tus contactos"
 url: "https://github.com/DIAZGZA/alexa_emergency_addon"
@@ -28,6 +28,7 @@ options:
   ECHO_ANNOUNCE: false
   HA_ANNOUNCE_SERVICE: "notify.alexa_media"
   HA_ANNOUNCE_TARGET: ""
+  esp32_mics: []
 schema:
   STT_PROVIDER: "str?"
   CLASSIFIER_PROVIDER: "list(anthropic|ollama|rules)?"
@@ -53,3 +54,6 @@ schema:
   SUPABASE_SERVICE_ROLE_KEY: "password?"
   ACK_TOKEN_SECRET: "password?"
   CRON_SECRET: "password?"
+  esp32_mics:
+    - name: "str"
+      url: "str"

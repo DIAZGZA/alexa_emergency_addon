@@ -16,6 +16,8 @@ import {
   startMicrophone,
   type MicrophoneSession,
 } from "@/lib/audio/microphone"
+import { startEsp32Microphone } from "@/lib/audio/esp32-microphone"
+import { micSourceStore, parseMicSource } from "@/lib/audio/mic-source"
 import { RingBuffer } from "@/lib/audio/ring-buffer"
 import { SnippetCollector } from "@/lib/audio/snippet"
 
@@ -48,12 +50,25 @@ export function useAudioCapture() {
     setStatus("starting")
     setError("")
     try {
-      const session = await startMicrophone((chunk) => {
+      // eslint-disable-next-line prefer-const
+      let session: MicrophoneSession
+      const handleChunk = (chunk: Float32Array) => {
         bufferRef.current?.push(chunk)
         setLevel(loudness(chunk))
         for (const listener of listenersRef.current)
           listener(chunk, session.sampleRate)
-      })
+      }
+      const source = parseMicSource(micSourceStore.read())
+      session =
+        source.type === "esp32"
+          ? await startEsp32Microphone(
+              new URL(
+                `api/mic-stream?i=${source.index}`,
+                window.location.href
+              ).toString(),
+              handleChunk
+            )
+          : await startMicrophone(handleChunk)
       sessionRef.current = session
       bufferRef.current = new RingBuffer(session.sampleRate * BUFFER_SECONDS)
       setStatus("on")
