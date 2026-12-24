@@ -4,6 +4,7 @@
  */
 import "server-only"
 
+import { announceConfigured, announceIncident } from "./announce-homeassistant"
 import { appBaseUrl } from "./app-url"
 import { emailAlertsConfigured, emailIncident } from "./email-alert"
 import { requireEnv } from "./env"
@@ -19,5 +20,6 @@ export async function escalationDeps(): Promise<EscalationDeps> {
     ackSecret: requireEnv("ACK_TOKEN_SECRET"),
     baseUrl: appBaseUrl(),
     emailAlert: emailAlertsConfigured() ? emailIncident : undefined,
+    announce: announceConfigured() ? announceIncident : undefined,
   }
 }

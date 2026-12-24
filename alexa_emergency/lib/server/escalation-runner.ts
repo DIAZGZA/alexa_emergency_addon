@@ -41,6 +41,8 @@ export type EscalationDeps = {
   baseUrl: string
   /** Optional second channel: emails the incident once, when the first alerts go out, with an answer link. */
   emailAlert?: (incident: IncidentRecord, answerUrl: string) => Promise<void>
+  /** Optional: announce the emergency out loud in the home once (e.g. on an Amazon Echo via Home Assistant). */
+  announce?: () => Promise<void>
 }
 
 export type Answer = "fine" | "help" | "no-answer"
@@ -122,6 +124,11 @@ async function advanceEscalation(
       await deps
         .emailAlert(claimed, ackUrl(deps, incident.id, ANY_CONTACT))
         .catch((error) => console.error("Email alert failed", error))
+
+    if (step === 0 && deps.announce)
+      await deps
+        .announce()
+        .catch((error) => console.error("Home announcement failed", error))
 
     const audio = incident.snippetPath
       ? await deps.store.getSnippet(incident.snippetPath)

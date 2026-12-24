@@ -5,9 +5,10 @@
  */
 import { ar } from "./ar"
 import { en } from "./en"
+import { es } from "./es"
 import type { LanguagePack } from "./pack"
 
-export const LANGUAGE_PACKS = { en, ar } satisfies Record<string, LanguagePack>
+export const LANGUAGE_PACKS = { en, ar, es } satisfies Record<string, LanguagePack>
 
 export type Language = keyof typeof LANGUAGE_PACKS
 

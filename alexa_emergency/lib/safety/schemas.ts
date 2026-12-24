@@ -40,7 +40,7 @@ export const ClassificationSchema = z.object({
   /** Exact words from the transcript that support the decision, or null. */
   supportingQuote: z.string().nullable(),
   /** Which classifier produced this, so the incident log can show it. */
-  source: z.enum(["anthropic", "rules"]),
+  source: z.enum(["anthropic", "rules", "ollama"]),
 })
 
 export type Classification = z.infer<typeof ClassificationSchema>

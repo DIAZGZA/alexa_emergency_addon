@@ -10,6 +10,7 @@ import type { Classification } from "@/lib/safety/schemas"
 import type { Language, TriggerMatch } from "@/lib/safety/types"
 
 import { createAnthropicClassifier } from "./classifier-anthropic"
+import { createOllamaClassifier } from "./classifier-ollama"
 import { rulesClassifier } from "./classifier-rules"
 
 export type ClassifierInput = {
@@ -23,8 +24,12 @@ export interface IncidentClassifier {
 }
 
 export function getIncidentClassifier(): IncidentClassifier {
-  if (getClassifierProvider() === "rules") return rulesClassifier
-  const primary = createAnthropicClassifier()
+  const provider = getClassifierProvider()
+  if (provider === "rules") return rulesClassifier
+  const primary =
+    provider === "ollama"
+      ? createOllamaClassifier()
+      : createAnthropicClassifier()
   return {
     async classify(input) {
       try {
