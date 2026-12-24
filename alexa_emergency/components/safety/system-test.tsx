@@ -22,27 +22,26 @@ import type {
   TestStep,
   TestStepId,
 } from "@/hooks/use-safety-monitor"
-
-const STEP_LABELS: Record<TestStepId, string> = {
-  microphone: "Microphone",
-  voice: "The monitor speaks",
-  speech: "The monitor understands you",
-  contacts: "Contacts get it, and their answer is heard here",
-}
+import type { Language } from "@/lib/safety/types"
+import { uiText } from "@/lib/ui/strings"
 
 export function SystemTestCard({
   test,
+  language,
   disabled,
   onRun,
   onClose,
 }: {
   test: SystemTest | null
+  language: Language
   /** A real alert is in progress: no test now. */
   disabled: boolean
   onRun: (options: { withContacts: boolean }) => void
   onClose: () => void
 }) {
   const [withContacts, setWithContacts] = useState(true)
+  const t = uiText(language)
+  const stepLabels = t.test.steps
 
   return (
     <section
@@ -51,15 +50,12 @@ export function SystemTestCard({
     >
       <div className="flex items-center gap-2">
         <FlaskConical size={18} className="text-[#72def2]" />
-        <h2 className="m-0 text-base font-semibold">Test the system</h2>
+        <h2 className="m-0 text-base font-semibold">{t.test.title}</h2>
       </div>
 
       {!test ? (
         <>
-          <p className="m-0 text-sm text-[#a7adb2]">
-            The monitor asks a practice question out loud. Answer it to check
-            the microphone and the voice. Nothing real is triggered.
-          </p>
+          <p className="m-0 text-sm text-[#a7adb2]">{t.test.intro}</p>
           <label className="flex items-start gap-2 text-sm text-[#d4e0ec]">
             <input
               className="mt-1"
@@ -68,8 +64,9 @@ export function SystemTestCard({
               onChange={(event) => setWithContacts(event.target.checked)}
             />
             <span>
-              Also send a <b>TEST</b> alert to my contacts, so they can try the
-              reply buttons. It never repeats or escalates.
+              {t.test.alsoContactsBefore}
+              <b>{t.test.alsoContactsBold}</b>
+              {t.test.alsoContactsAfter}
             </span>
           </label>
           <Button
@@ -77,23 +74,21 @@ export function SystemTestCard({
             disabled={disabled}
             onClick={() => onRun({ withContacts })}
           >
-            Run a test
+            {t.test.run}
           </Button>
           {disabled && (
-            <p className="m-0 text-xs text-[#e2b78e]">
-              A real alert is in progress. Test once it is over.
-            </p>
+            <p className="m-0 text-xs text-[#e2b78e]">{t.test.busy}</p>
           )}
         </>
       ) : (
         <>
           <ol className="m-0 grid list-none gap-2 p-0">
-            {(Object.keys(STEP_LABELS) as TestStepId[]).map((id) => (
+            {(Object.keys(stepLabels) as TestStepId[]).map((id) => (
               <li className="flex gap-3" key={id}>
                 <StepIcon status={test.steps[id].status} />
                 <span className="grid min-w-0 gap-0.5">
                   <span className="text-sm text-[#e8eef5]">
-                    {STEP_LABELS[id]}
+                    {stepLabels[id]}
                   </span>
                   {test.steps[id].note && (
                     <span className="text-xs text-[#a7adb2]">
@@ -111,7 +106,7 @@ export function SystemTestCard({
                 disabled={disabled}
                 onClick={() => onRun({ withContacts })}
               >
-                Run again
+                {t.test.runAgain}
               </Button>
             )}
             <Button
@@ -119,7 +114,7 @@ export function SystemTestCard({
               variant="outline"
               onClick={onClose}
             >
-              {test.running ? "Stop test" : "Close"}
+              {test.running ? t.test.stop : t.close}
             </Button>
           </div>
         </>

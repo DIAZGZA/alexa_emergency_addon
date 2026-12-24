@@ -1,5 +1,14 @@
 # Cambios
 
+## 1.4.0
+- **Interfaz traducida.** Toda la UI (asistente, pantalla principal, prueba del
+  sistema y contactos) sigue el idioma elegido: **español**, inglés y árabe
+  (el árabe usa de momento los textos en inglés en los rótulos). Nuevo diccionario
+  en `lib/ui/strings.ts`.
+- **Autodescubrimiento del Echo.** Si dejas `HA_ANNOUNCE_TARGET` vacío, el add-on
+  busca solo los `media_player` de Alexa/Echo activos en Home Assistant y avisa en ellos.
+  Nueva ruta `GET /api/media-players` para ver los que detecta (`?all=1` incluye todos).
+
 ## 1.3.2
 - **Arreglo del reinicio en bucle:** quitado `output: standalone` de `next.config.js`.
   Chocaba con `next start` (que es lo que arranca el add-on) y hacía que el contenedor

@@ -33,6 +33,7 @@ import { getIncident, INCIDENTS } from "@/lib/safety/incidents"
 import { EMERGENCY_NUMBERS } from "@/lib/safety/region"
 import { LANGUAGES, languagePack } from "@/lib/safety/languages"
 import type { Language, TriggerMatch } from "@/lib/safety/types"
+import { uiText, type UiText } from "@/lib/ui/strings"
 
 const cardClass =
   "grid gap-3 rounded-2xl border border-[#263d54] bg-[#0e1b2a] p-5"
@@ -84,6 +85,7 @@ function MainScreen({
   onTestStarted: () => void
 }) {
   const { audio, state, runTest } = monitor
+  const t = uiText(monitor.language)
   useEffect(() => {
     if (!testAfterSetup) return
     onTestStarted()
@@ -99,14 +101,14 @@ function MainScreen({
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-[#48d4f2]" size={24} />
-            <span className="text-lg font-semibold">Home Safety Monitor</span>
+            <span className="text-lg font-semibold">{t.appName}</span>
           </div>
           <div className="flex items-center gap-2">
             <Link
               className="rounded-md px-2 py-1.5 text-sm text-[#a8bacb] no-underline hover:bg-[#14283b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00c8f4]"
               href="/"
             >
-              Return to home
+              {t.returnHome}
             </Link>
             <LanguageSwitch
               value={monitor.language}
@@ -116,7 +118,7 @@ function MainScreen({
               className="text-[#a8bacb] hover:bg-[#14283b] hover:text-white"
               variant="ghost"
               size="icon"
-              aria-label="Settings"
+              aria-label={t.settings}
               onClick={onOpenSettings}
             >
               <Settings size={18} />
@@ -145,15 +147,16 @@ function MainScreen({
             <div className="flex items-center gap-2">
               <ShieldAlert className="text-[#ff9a8f]" size={22} />
               <h2 className="m-0 text-lg font-semibold text-[#ffd9d4]">
-                Getting help:{" "}
-                {getIncident(monitor.activeAlert.incidentId).label}
+                {t.main.gettingHelp(
+                  localizedIncidentLabel(monitor.activeAlert.incidentId, t)
+                )}
               </h2>
             </div>
             <p className="m-0 text-sm text-[#f5b8b0]">
               {monitor.activeAlert.reason === "no-answer"
-                ? "There was no answer in time."
-                : "Help was requested."}{" "}
-              {escalationProgress(monitor.serverStatus)}
+                ? t.main.noAnswerInTime
+                : t.main.helpRequested}{" "}
+              {escalationProgress(monitor.serverStatus, t)}
             </p>
             <Button
               className="justify-self-start border-[#5a2a25] bg-[#3a1814] text-[#ffd9d4] hover:bg-[#4a1f1a]"
@@ -161,7 +164,7 @@ function MainScreen({
               size="sm"
               onClick={monitor.dismissAlert}
             >
-              Close
+              {t.close}
             </Button>
           </section>
         )}
@@ -175,9 +178,11 @@ function MainScreen({
             level={audio.level}
           />
           <div className="grid gap-1">
-            <h1 className="m-0 text-2xl font-semibold">{heroTitle(monitor)}</h1>
+            <h1 className="m-0 text-2xl font-semibold">
+              {heroTitle(monitor, t)}
+            </h1>
             <p className="m-0 text-sm text-[#a7adb2]">
-              {heroSubtitle(monitor)}
+              {heroSubtitle(monitor, t)}
             </p>
           </div>
           {audio.status === "error" && (
@@ -190,40 +195,46 @@ function MainScreen({
           >
             {listening ? <MicOff size={18} /> : <Mic size={18} />}
             {listening
-              ? "Pause monitoring"
+              ? t.main.pause
               : audio.status === "starting"
-                ? "Starting..."
-                : "Start monitoring"}
+                ? t.main.starting
+                : t.main.start}
           </Button>
         </section>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <StatusChip
-            label="Sound"
-            {...soundStatus(monitor.soundStatus, listening)}
+            label={t.main.chipSound}
+            {...soundStatus(monitor.soundStatus, listening, t)}
           />
           <StatusChip
-            label="Speech"
-            {...speechStatus(monitor.speechStatus, monitor.language, listening)}
+            label={t.main.chipSpeech}
+            {...speechStatus(
+              monitor.speechStatus,
+              monitor.language,
+              listening,
+              t
+            )}
           />
           <StatusChip
-            label="Contacts"
+            label={t.main.chipContacts}
             text={
               connectedContacts === null
                 ? "…"
-                : `${connectedContacts} connected`
+                : t.main.connectedCount(connectedContacts)
             }
             tone={connectedContacts ? "good" : "warn"}
           />
           <StatusChip
-            label="Alerts"
-            text={carefulnessText(monitor.profile?.carefulness)}
+            label={t.main.chipAlerts}
+            text={carefulnessText(monitor.profile?.carefulness, t)}
             tone="neutral"
           />
         </div>
 
         <SystemTestCard
           test={monitor.systemTest}
+          language={monitor.language}
           disabled={state.phase !== "idle" && state.phase !== "listening"}
           onRun={(options) => void monitor.runTest(options)}
           onClose={monitor.closeTest}
@@ -231,7 +242,7 @@ function MainScreen({
 
         <section className={cardClass}>
           <h2 className="m-0 text-sm font-semibold text-[#d4e0ec]">
-            Watching for
+            {t.main.watchingFor}
           </h2>
           <div className="flex flex-wrap gap-2">
             {INCIDENTS.filter(
@@ -241,9 +252,9 @@ function MainScreen({
                 className="rounded-full border border-[#26718a] bg-[#10283a] px-3 py-1 text-xs text-[#a4efff]"
                 key={incident.id}
               >
-                {incident.label}
+                {t.incidents[incident.id].label}
                 {monitor.profile?.incidents[incident.id] === "high" && (
-                  <strong className="ml-1 text-[#ffd27a]">High</strong>
+                  <strong className="ml-1 text-[#ffd27a]">{t.main.high}</strong>
                 )}
               </span>
             ))}
@@ -252,16 +263,14 @@ function MainScreen({
 
         <section className={cardClass} aria-live="polite">
           <h2 className="m-0 text-sm font-semibold text-[#d4e0ec]">
-            Recent activity
+            {t.main.recentActivity}
           </h2>
           {monitor.detections.length === 0 ? (
-            <p className="m-0 text-sm text-[#a7adb2]">
-              Nothing yet. Anything the monitor notices will appear here.
-            </p>
+            <p className="m-0 text-sm text-[#a7adb2]">{t.main.nothingYet}</p>
           ) : (
             <ol className="m-0 grid list-none gap-0 p-0">
               {monitor.detections.map((detection) => (
-                <ActivityItem detection={detection} key={detection.id} />
+                <ActivityItem detection={detection} t={t} key={detection.id} />
               ))}
             </ol>
           )}
@@ -278,23 +287,18 @@ function MainScreen({
 
         <footer className="grid gap-2 pb-4 text-center">
           <p className="m-0 text-xs text-[#858b92]">
-            Keep this screen open on a plugged-in device. Only the last{" "}
-            {BUFFER_SECONDS} seconds of sound are kept in memory, and audio is
-            sent only when something is detected. In an emergency, call{" "}
-            {EMERGENCY_NUMBERS.unified}.
+            {t.main.footer(BUFFER_SECONDS, EMERGENCY_NUMBERS.unified)}
           </p>
           <button
             className="justify-self-center text-xs text-[#6f8093] underline-offset-2 hover:text-[#a8bacb] hover:underline"
             onClick={() => setShowDetails((value) => !value)}
           >
-            {showDetails
-              ? "Hide what the monitor hears"
-              : "Show what the monitor hears"}
+            {showDetails ? t.main.hideHears : t.main.showHears}
           </button>
           {showDetails && (
             <div className="grid gap-1 rounded-lg border border-[#23354a] p-3 text-left text-xs text-[#a8bacb]">
               <span>
-                Sounds:{" "}
+                {t.main.sounds}:{" "}
                 {monitor.hearing.length > 0
                   ? monitor.hearing
                       .map(
@@ -305,13 +309,13 @@ function MainScreen({
                   : "—"}
               </span>
               <span dir="auto">
-                Words ({languagePack(monitor.language).nativeName}):{" "}
+                {t.main.words(languagePack(monitor.language).nativeName)}:{" "}
                 {monitor.lastHeard ? `“${monitor.lastHeard}”` : "—"}
               </span>
               <span>
-                Voice:{" "}
+                {t.main.voice}:{" "}
                 {voiceName(languagePack(monitor.language).speechTag) ??
-                  "browser default"}
+                  t.main.browserDefault}
               </span>
             </div>
           )}
@@ -379,7 +383,13 @@ function StatusChip({
   )
 }
 
-function ActivityItem({ detection }: { detection: Detection }) {
+function ActivityItem({
+  detection,
+  t,
+}: {
+  detection: Detection
+  t: UiText
+}) {
   const ignored = detection.note?.startsWith("Ignored")
   return (
     <li className="grid gap-0.5 border-t border-[#23354a] py-2.5 first:border-t-0 first:pt-0">
@@ -387,7 +397,7 @@ function ActivityItem({ detection }: { detection: Detection }) {
         <span
           className={`text-sm ${ignored ? "text-[#8fa2b6]" : "text-[#e8eef5]"}`}
         >
-          {getIncident(detection.match.incidentId).label}
+          {localizedIncidentLabel(detection.match.incidentId, t)}
         </span>
         <span className="shrink-0 text-xs text-[#6f8093]">
           {new Date(detection.atMs).toLocaleTimeString()}
@@ -448,62 +458,77 @@ function useConnectedContacts(): number | null {
   return count
 }
 
-function heroTitle(monitor: Monitor): string {
-  if (monitor.state.phase === "checking") return "Checking what was said…"
-  if (monitor.audio.status === "on") return "Listening"
-  if (monitor.audio.status === "starting") return "Starting…"
-  return "Paused"
+/** The incident's name in the current language. */
+function localizedIncidentLabel(
+  id: Parameters<typeof getIncident>[0],
+  t: UiText
+): string {
+  return t.incidents[id].label
 }
 
-function heroSubtitle(monitor: Monitor): string {
+function heroTitle(monitor: Monitor, t: UiText): string {
+  if (monitor.state.phase === "checking") return t.main.heroChecking
+  if (monitor.audio.status === "on") return t.main.heroListening
+  if (monitor.audio.status === "starting") return t.main.heroStarting
+  return t.main.heroPaused
+}
+
+function heroSubtitle(monitor: Monitor, t: UiText): string {
   const { state } = monitor
   if (state.phase === "checking")
-    return `Heard something that may be: ${getIncident(state.incident.incidentId).label}`
-  if (monitor.audio.status === "on")
-    return "All quiet. You will be asked if anything sounds wrong."
-  return "Start monitoring to keep this home safe."
+    return t.main.subChecking(
+      localizedIncidentLabel(state.incident.incidentId, t)
+    )
+  if (monitor.audio.status === "on") return t.main.subListening
+  return t.main.subPaused
 }
 
 function soundStatus(
   status: ClassifierStatus,
-  listening: boolean
+  listening: boolean,
+  t: UiText
 ): { text: string; tone: "good" | "warn" | "bad" | "neutral" } {
-  if (!listening) return { text: "Paused", tone: "neutral" }
-  if (status === "ready") return { text: "Recognising", tone: "good" }
-  if (status === "error") return { text: "Could not load", tone: "bad" }
-  return { text: "Loading…", tone: "warn" }
+  if (!listening) return { text: t.main.soundPaused, tone: "neutral" }
+  if (status === "ready") return { text: t.main.soundReady, tone: "good" }
+  if (status === "error") return { text: t.main.soundError, tone: "bad" }
+  return { text: t.main.soundLoading, tone: "warn" }
 }
 
 function speechStatus(
   status: SpeechListenerStatus,
   language: Language,
-  listening: boolean
+  listening: boolean,
+  t: UiText
 ): { text: string; tone: "good" | "warn" | "bad" | "neutral" } {
-  if (!listening) return { text: "Paused", tone: "neutral" }
+  if (!listening) return { text: t.main.speechPaused, tone: "neutral" }
   if (status === "on")
     return { text: languagePack(language).nativeName, tone: "good" }
-  if (status === "unsupported") return { text: "Use Chrome", tone: "bad" }
-  if (status === "blocked") return { text: "Blocked", tone: "bad" }
-  return { text: "Starting…", tone: "warn" }
+  if (status === "unsupported")
+    return { text: t.main.speechUseChrome, tone: "bad" }
+  if (status === "blocked") return { text: t.main.speechBlocked, tone: "bad" }
+  return { text: t.main.speechStarting, tone: "warn" }
 }
 
-function carefulnessText(carefulness: string | undefined): string {
-  if (carefulness === "always-ask") return "Always ask"
-  if (carefulness === "only-when-sure") return "Fewer interruptions"
-  return "Balanced"
+function carefulnessText(carefulness: string | undefined, t: UiText): string {
+  if (carefulness === "always-ask") return t.main.carefulnessAlwaysAsk
+  if (carefulness === "only-when-sure") return t.main.carefulnessFewer
+  return t.main.carefulnessBalanced
 }
 
-function escalationProgress(status: IncidentStatusView | null): ReactNode {
-  if (!status) return "Alerting your contacts…"
+function escalationProgress(
+  status: IncidentStatusView | null,
+  t: UiText
+): ReactNode {
+  if (!status) return t.main.escAlerting
   if (status.status === "acknowledged") {
     const name = status.acknowledgedBy ?? "A contact"
-    if (status.response === "on-my-way") return `🚗 ${name} is on the way.`
-    if (status.response === "calling") return `📞 ${name} is calling you now.`
-    return `${name} is handling it.`
+    if (status.response === "on-my-way") return t.main.escOnTheWay(name)
+    if (status.response === "calling") return t.main.escCalling(name)
+    return t.main.escHandling(name)
   }
   if (status.status === "unacknowledged")
-    return `Nobody has answered yet. Call ${EMERGENCY_NUMBERS.unified} if you can.`
-  return "Alerting your contacts one by one until someone responds. The monitor keeps listening."
+    return t.main.escUnacknowledged(EMERGENCY_NUMBERS.unified)
+  return t.main.escEscalating
 }
 
 function describeTrigger(match: TriggerMatch): string {

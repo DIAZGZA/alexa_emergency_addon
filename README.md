@@ -25,8 +25,9 @@ emergencia, **avisa a tus contactos** hasta que alguien confirma.
 
 ## Idiomas
 
-Avisos y voz en **español** (112), **inglés** y **árabe**. El español trae voz grabada;
-los idiomas sin grabación usan la voz del navegador.
+**Interfaz, avisos y voz en español** (112), inglés y árabe; se cambia con el selector
+de idioma. El español trae voz grabada; los idiomas sin grabación usan la voz del navegador.
+(La UI en árabe muestra de momento los rótulos en inglés.)
 
 ## Clasificador local (sin nube)
 
@@ -47,9 +48,11 @@ través de Home Assistant (integración *Alexa Media Player*, con tu cuenta Amaz
 
 - `ECHO_ANNOUNCE: true`
 - `HA_ANNOUNCE_SERVICE`: `notify.alexa_media` (por defecto)
-- `HA_ANNOUNCE_TARGET`: el nombre/entidad de tu Echo (varios separados por comas)
+- `HA_ANNOUNCE_TARGET`: el nombre/entidad de tu Echo (varios separados por comas).
+  **Si lo dejas vacío, el add-on detecta solo los Echo activos** y avisa en todos.
 - `HA_ANNOUNCE_MESSAGE`: el texto a decir (opcional)
 
+Para ver qué dispositivos detecta: `GET /api/media-players` (`?all=1` para todos).
 Requiere tener la integración *Alexa Media Player* configurada en Home Assistant.
 
 ## Privacidad

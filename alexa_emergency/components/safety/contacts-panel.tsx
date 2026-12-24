@@ -15,15 +15,20 @@ import {
   saveContactEmail,
   type ContactView,
 } from "@/lib/client/safety-api"
+import type { Language } from "@/lib/safety/types"
+import { uiText, type UiText } from "@/lib/ui/strings"
 
 const REFRESH_WHILE_WAITING_MS = 4000
 
 export function ContactsPanel({
+  language,
   onChange,
 }: {
+  language: Language
   /** Called with the latest list, e.g. so the setup screen knows if anyone is connected. */
   onChange?: (contacts: ContactView[]) => void
 }) {
+  const t = uiText(language)
   const [contacts, setContacts] = useState<ContactView[] | null>(null)
   const [emailAlerts, setEmailAlerts] = useState(false)
   const [name, setName] = useState("")
@@ -58,7 +63,7 @@ export function ContactsPanel({
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const added = await addContact(name.trim(), (contacts?.length ?? 0) + 1)
-    if (!added) return setError("Could not add the contact.")
+    if (!added) return setError(t.contacts.couldNotAdd)
     setName("")
     setEmail("")
     setError("")
@@ -79,7 +84,7 @@ export function ContactsPanel({
 
   async function share(contact: ContactView) {
     if (!contact.inviteLink) return
-    const text = `You are an emergency contact for our home safety monitor. Open this link and tap Start: ${contact.inviteLink}`
+    const text = t.contacts.shareText(contact.inviteLink)
     if (navigator.share) {
       await navigator.share({ text }).catch(() => {})
       return
@@ -93,7 +98,7 @@ export function ContactsPanel({
     <div className="grid min-w-0 grid-cols-1 gap-3">
       {contacts && contacts.length === 0 && (
         <p className="m-0 rounded-lg border border-dashed border-[#2a4057] p-4 text-center text-sm text-[#a7adb2]">
-          No contacts yet. Add the people who should be alerted, in order.
+          {t.contacts.none}
         </p>
       )}
 
@@ -114,7 +119,7 @@ export function ContactsPanel({
                 <span
                   className={`text-xs ${contact.connected ? "text-[#8fd0a6]" : "text-[#e2b78e]"}`}
                 >
-                  {reachableText(contact)}
+                  {reachableText(contact, t)}
                 </span>
               </span>
               {!contact.telegramConnected && contact.inviteLink && (
@@ -131,16 +136,17 @@ export function ContactsPanel({
                     <Share2 size={14} />
                   )}
                   {copiedId === contact.id
-                    ? "Copied"
+                    ? t.contacts.copied
                     : contact.connected
-                      ? "Add Telegram"
-                      : "Send invite"}
+                      ? t.contacts.addTelegram
+                      : t.contacts.sendInvite}
                 </Button>
               )}
             </div>
             {emailAlerts && (
               <EmailRow
                 contact={contact}
+                t={t}
                 onSave={(address) => saveEmail(contact, address)}
               />
             )}
@@ -152,7 +158,7 @@ export function ContactsPanel({
         <input
           className={inputClass}
           aria-label="Contact name"
-          placeholder="Name, e.g. Sara (daughter)"
+          placeholder={t.contacts.namePlaceholder}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -160,7 +166,7 @@ export function ContactsPanel({
           <input
             className={inputClass}
             aria-label="Contact email (optional)"
-            placeholder="Email (optional)"
+            placeholder={t.contacts.emailPlaceholder}
             type="email"
             autoComplete="off"
             value={email}
@@ -173,12 +179,12 @@ export function ContactsPanel({
           disabled={!name.trim()}
         >
           <UserPlus size={15} />
-          Add
+          {t.contacts.add}
         </Button>
       </form>
       {(error || loadFailed) && (
         <p className="m-0 text-xs text-[#e2b78e]" role="status">
-          {error || "Could not load contacts."}
+          {error || t.contacts.couldNotLoad}
         </p>
       )}
     </div>
@@ -186,15 +192,13 @@ export function ContactsPanel({
 }
 
 /** How this contact will be alerted, in a few words. */
-function reachableText(contact: ContactView): string {
+function reachableText(contact: ContactView, t: UiText): string {
   const email = contact.emailStatus === "confirmed"
-  if (contact.telegramConnected && email)
-    return "Connected on Telegram and email"
-  if (contact.telegramConnected) return "Connected on Telegram"
-  if (email) return "Connected by email"
-  if (contact.emailStatus === "pending")
-    return "Waiting for them to confirm the email, or open the Telegram invite"
-  return "Waiting for them to open the invite and tap Start"
+  if (contact.telegramConnected && email) return t.contacts.reachBoth
+  if (contact.telegramConnected) return t.contacts.reachTelegram
+  if (email) return t.contacts.reachEmail
+  if (contact.emailStatus === "pending") return t.contacts.reachPending
+  return t.contacts.reachWaiting
 }
 
 const inputClass =
@@ -203,9 +207,11 @@ const inputClass =
 /** The contact's email: its status, or a small form to add or fix it. */
 function EmailRow({
   contact,
+  t,
   onSave,
 }: {
   contact: ContactView
+  t: UiText
   onSave: (address: string) => Promise<boolean>
 }) {
   const [editing, setEditing] = useState(false)
@@ -239,7 +245,7 @@ function EmailRow({
           type="submit"
           disabled={saving || !address.trim()}
         >
-          {saving ? "Saving…" : "Save"}
+          {saving ? t.contacts.saving : t.contacts.save}
         </Button>
       </form>
     )
@@ -249,14 +255,14 @@ function EmailRow({
       <div className="flex min-w-0 items-center gap-2">
         <Mail size={13} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate">
-          {contact.email ?? "No email"}
+          {contact.email ?? t.contacts.noEmail}
         </span>
         <button
           className="shrink-0 text-[#72def2] underline-offset-2 hover:underline"
           type="button"
           onClick={() => setEditing(true)}
         >
-          {contact.email ? "Change" : "Add email"}
+          {contact.email ? t.contacts.changeEmail : t.contacts.addEmail}
         </button>
       </div>
       {contact.email && (
@@ -270,10 +276,10 @@ function EmailRow({
           }
         >
           {contact.emailStatus === "failed"
-            ? "Sign-up failed. Tap Change and save again."
+            ? t.contacts.emailFailed
             : contact.emailStatus === "confirmed"
-              ? "✓ Confirmed: email alerts are on."
-              : "They must click the confirmation link AWS emailed them (check spam)."}
+              ? t.contacts.emailConfirmed
+              : t.contacts.emailPending}
         </span>
       )}
     </div>

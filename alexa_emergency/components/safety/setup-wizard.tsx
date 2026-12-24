@@ -21,6 +21,7 @@ import type {
 } from "@/lib/safety/profile"
 import { LANGUAGES, languagePack } from "@/lib/safety/languages"
 import type { Language } from "@/lib/safety/types"
+import { uiText } from "@/lib/ui/strings"
 
 type Props = {
   language: Language
@@ -36,36 +37,6 @@ type Props = {
   onClose: () => void
 }
 
-const STEPS = ["Language", "Watch for", "Alerts", "Contacts", "Done"] as const
-
-const SENSITIVITY_LABELS: Record<Sensitivity, string> = {
-  off: "Off",
-  normal: "Normal",
-  high: "High",
-}
-
-const CAREFULNESS_OPTIONS: {
-  value: Carefulness
-  title: string
-  body: string
-}[] = [
-  {
-    value: "always-ask",
-    title: "Always ask",
-    body: "Ask “Are you okay?” every time something is detected. Fastest, never second-guesses. Best for someone who lives alone.",
-  },
-  {
-    value: "balanced",
-    title: "Balanced (recommended)",
-    body: "AI listens to what was said and skips the question only when it is very sure nothing is wrong, like a TV show.",
-  },
-  {
-    value: "only-when-sure",
-    title: "Fewer interruptions",
-    body: "Needs stronger sounds and lets the AI skip more false alarms. For busy, noisy homes.",
-  },
-]
-
 export function SetupWizard({
   language,
   profile,
@@ -77,6 +48,18 @@ export function SetupWizard({
   const [lang, setLang] = useState<Language>(language)
   const [answers, setAnswers] = useState<MonitorProfile>(profile)
   const [contacts, setContacts] = useState<ContactView[]>([])
+  const t = uiText(lang)
+  const sensitivityLabels: Record<Sensitivity, string> = {
+    off: t.setup.watch.off,
+    normal: t.setup.watch.normal,
+    high: t.setup.watch.high,
+  }
+  const carefulnessOptions: { value: Carefulness; title: string; body: string }[] =
+    [
+      { value: "always-ask", ...t.setup.carefulness.alwaysAsk },
+      { value: "balanced", ...t.setup.carefulness.balanced },
+      { value: "only-when-sure", ...t.setup.carefulness.onlyWhenSure },
+    ]
 
   const setSensitivity = (
     id: keyof MonitorProfile["incidents"],
@@ -104,14 +87,14 @@ export function SetupWizard({
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-[#48d4f2]" size={24} />
-            <span className="text-lg font-semibold">Home Safety Monitor</span>
+            <span className="text-lg font-semibold">{t.appName}</span>
           </div>
           <div className="flex items-center gap-2">
             <Link
               className="rounded-md px-2 py-1.5 text-sm text-[#a8bacb] no-underline hover:bg-[#14283b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00c8f4]"
               href="/"
             >
-              Return to home
+              {t.returnHome}
             </Link>
             {canClose && (
               <Button
@@ -120,7 +103,7 @@ export function SetupWizard({
                 size="sm"
                 onClick={onClose}
               >
-                Close
+                {t.close}
               </Button>
             )}
           </div>
@@ -130,7 +113,7 @@ export function SetupWizard({
           className="m-0 flex list-none gap-1.5 p-0"
           aria-label="Setup progress"
         >
-          {STEPS.map((name, index) => (
+          {t.setup.steps.map((name, index) => (
             <li
               className="grid flex-1 gap-1"
               key={name}
@@ -149,10 +132,7 @@ export function SetupWizard({
         </ol>
 
         {step === 0 && (
-          <Step
-            title="Set up this device"
-            intro="This tablet or laptop becomes the home's safety monitor. Choose the language people speak at home."
-          >
+          <Step title={t.setup.device.title} intro={t.setup.device.intro}>
             <div className="grid grid-cols-2 gap-2">
               {LANGUAGES.map((value) => (
                 <Choice
@@ -164,15 +144,12 @@ export function SetupWizard({
                 </Choice>
               ))}
             </div>
-            <Nav next={{ label: "Next", onClick: () => setStep(1) }} />
+            <Nav next={{ label: t.next, onClick: () => setStep(1) }} />
           </Step>
         )}
 
         {step === 1 && (
-          <Step
-            title="What should we watch for?"
-            intro="Choose High for what matters most in this home: the monitor reacts to fainter sounds and always asks. Choose Off for things you do not need."
-          >
+          <Step title={t.setup.watch.title} intro={t.setup.watch.intro}>
             <ul className="m-0 grid list-none gap-2 p-0">
               {INCIDENTS.map((incident) => (
                 <li
@@ -181,16 +158,16 @@ export function SetupWizard({
                 >
                   <span className="grid gap-0.5">
                     <span className="text-sm font-medium text-[#e8eef5]">
-                      {incident.label}
+                      {t.incidents[incident.id].label}
                     </span>
                     <span className="text-xs text-[#9baabc]">
-                      {incident.description}
+                      {t.incidents[incident.id].description}
                     </span>
                   </span>
                   <div
                     className="grid grid-cols-3 gap-1 rounded-lg bg-[#091523] p-1"
                     role="radiogroup"
-                    aria-label={incident.label}
+                    aria-label={t.incidents[incident.id].label}
                   >
                     {(["off", "normal", "high"] as const).map((value) => (
                       <button
@@ -200,7 +177,7 @@ export function SetupWizard({
                         key={value}
                         onClick={() => setSensitivity(incident.id, value)}
                       >
-                        {SENSITIVITY_LABELS[value]}
+                        {sensitivityLabels[value]}
                       </button>
                     ))}
                   </div>
@@ -209,14 +186,14 @@ export function SetupWizard({
             </ul>
             {answers.incidents.fall === "high" && (
               <p className="m-0 text-xs text-[#a8bacb]">
-                Falls on High: any sudden loud impact also counts as a possible
-                fall, so you may be asked a little more often.
+                {t.setup.watch.fallHighNote}
               </p>
             )}
             <Nav
               back={() => setStep(0)}
+              backLabel={t.back}
               next={{
-                label: "Next",
+                label: t.next,
                 disabled: watched.length === 0,
                 onClick: () => setStep(2),
               }}
@@ -225,16 +202,13 @@ export function SetupWizard({
         )}
 
         {step === 2 && (
-          <Step
-            title="When should we ask?"
-            intro="Something was detected. Should the monitor ask “Are you okay?” straight away, or let the AI check what was said first?"
-          >
+          <Step title={t.setup.alerts.title} intro={t.setup.alerts.intro}>
             <div
               className="grid gap-2"
               role="radiogroup"
-              aria-label="When to ask"
+              aria-label={t.setup.alerts.title}
             >
-              {CAREFULNESS_OPTIONS.map((option) => (
+              {carefulnessOptions.map((option) => (
                 <Choice
                   key={option.value}
                   selected={answers.carefulness === option.value}
@@ -258,77 +232,71 @@ export function SetupWizard({
             </div>
             <Nav
               back={() => setStep(1)}
-              next={{ label: "Next", onClick: () => setStep(3) }}
+              backLabel={t.back}
+              next={{ label: t.next, onClick: () => setStep(3) }}
             />
           </Step>
         )}
 
         {step === 3 && (
-          <Step
-            title="Who should we alert?"
-            intro="If nobody answers, or someone asks for help, these people get a Telegram message one after another until one of them responds. Each person opens their invite once and taps Start."
-          >
-            <ContactsPanel onChange={setContacts} />
+          <Step title={t.setup.contacts.title} intro={t.setup.contacts.intro}>
+            <ContactsPanel language={lang} onChange={setContacts} />
             <Nav
               back={() => setStep(2)}
-              next={{ label: "Next", onClick: () => setStep(4) }}
+              backLabel={t.back}
+              next={{ label: t.next, onClick: () => setStep(4) }}
             />
           </Step>
         )}
 
         {step === 4 && (
-          <Step
-            title="All set"
-            intro="Here is how this home is protected. You can change any of it later in Settings."
-          >
+          <Step title={t.setup.done.title} intro={t.setup.done.intro}>
             <dl className="m-0 grid gap-3 rounded-lg border border-[#23354a] bg-[#0b1624] p-4 text-sm">
-              <Summary term="Watching for">
+              <Summary term={t.setup.done.watchingFor}>
                 {watched
                   .map(
                     (incident) =>
-                      `${incident.label}${answers.incidents[incident.id] === "high" ? " (High)" : ""}`
+                      `${t.incidents[incident.id].label}${answers.incidents[incident.id] === "high" ? ` (${t.setup.watch.high})` : ""}`
                   )
                   .join(", ")}
               </Summary>
-              <Summary term="When something happens">
+              <Summary term={t.setup.done.whenHappens}>
                 {
-                  CAREFULNESS_OPTIONS.find(
+                  carefulnessOptions.find(
                     (option) => option.value === answers.carefulness
                   )?.title
                 }
               </Summary>
-              <Summary term="Contacts">
+              <Summary term={t.setup.done.contacts}>
                 {contacts.length === 0
-                  ? "None yet: nobody can be alerted"
-                  : `${contacts.length} added, ${connected} connected`}
+                  ? t.setup.done.noContacts
+                  : t.setup.done.contactsCount(contacts.length, connected)}
               </Summary>
-              <Summary term="Language">{languagePack(lang).nativeName}</Summary>
+              <Summary term={t.setup.done.language}>
+                {languagePack(lang).nativeName}
+              </Summary>
             </dl>
             {contacts.length > 0 && connected === 0 && (
-              <Notice>
-                No contact has connected yet. Alerts start working as soon as
-                one of them taps Start in Telegram or confirms their email.
-              </Notice>
+              <Notice>{t.setup.done.connectedNone}</Notice>
             )}
             <div className="grid gap-1.5 rounded-lg border border-[#23354a] bg-[#0b1624] p-4">
               <span className="text-sm font-medium text-[#e8eef5]">
-                Recommended: run a test first
+                {t.setup.done.testTitle}
               </span>
               <span className="text-sm text-[#a7adb2]">
-                The monitor asks a practice question to check the microphone and
-                voice, and sends your contacts a message marked TEST so they can
-                try the reply buttons. Nothing real is triggered.
+                {t.setup.done.testBody}
               </span>
               <Button
                 className="mt-1 justify-self-start bg-[#00c8f4] text-[#06131c] hover:bg-[#59ddf5]"
                 onClick={() => finish(true)}
               >
-                Start and run a test
+                {t.setup.done.startWithTest}
               </Button>
             </div>
             <Nav
               back={() => setStep(3)}
-              next={{ label: "Start without a test", onClick: () => finish() }}
+              backLabel={t.back}
+              next={{ label: t.setup.done.startNoTest, onClick: () => finish() }}
             />
           </Step>
         )}
@@ -380,9 +348,11 @@ function Choice({
 
 function Nav({
   back,
+  backLabel = "Back",
   next,
 }: {
   back?: () => void
+  backLabel?: string
   next: { label: string; disabled?: boolean; onClick: () => void }
 }) {
   return (
@@ -394,7 +364,7 @@ function Nav({
           onClick={back}
         >
           <ArrowLeft size={15} />
-          Back
+          {backLabel}
         </Button>
       ) : (
         <span />

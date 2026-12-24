@@ -1,5 +1,5 @@
 name: "Guardián de Emergencias por Voz"
-version: "1.3.2"
+version: "1.4.0"
 slug: "alexa_emergency"
 description: "Monitor por micrófono que detecta caídas, gritos y alarmas y avisa a tus contactos"
 url: "https://github.com/DIAZGZA/alexa_emergency_addon"

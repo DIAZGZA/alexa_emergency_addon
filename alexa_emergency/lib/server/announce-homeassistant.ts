@@ -32,11 +32,15 @@ export async function announceIncident(): Promise<void> {
   const domain = service.slice(0, dot)
   const name = service.slice(dot + 1)
 
+  // Si no se indican objetivos, se autodescubren los Echo (media_player de Alexa) activos.
+  const chosen = targets.length ? targets : await discoverAlexaTargets()
+
   const body: Record<string, unknown> = {
     message,
-    data: { type: "announce" }, // Alexa Media Player: habla el aviso en el Echo
+    // Alexa Media Player: habla el aviso en el Echo. Sin objetivos, a todos.
+    data: chosen.length ? { type: "announce" } : { type: "announce", method: "all" },
   }
-  if (targets.length) body.target = targets
+  if (chosen.length) body.target = chosen
 
   const response = await fetch(`${SUPERVISOR_CORE}/api/services/${domain}/${name}`, {
     method: "POST",
@@ -49,4 +53,38 @@ export async function announceIncident(): Promise<void> {
   })
   if (!response.ok)
     throw new Error(`Home Assistant ${service} falló: HTTP ${response.status}`)
+}
+
+type HaState = {
+  entity_id: string
+  state: string
+  attributes?: { friendly_name?: string }
+}
+
+/** Looks up the Echo / Alexa media_player entities in Home Assistant (skipping unavailable ones). */
+export async function listMediaPlayers(
+  onlyAlexa = true
+): Promise<{ entityId: string; name: string; state: string; alexa: boolean }[]> {
+  const token = process.env.SUPERVISOR_TOKEN
+  if (!token) return []
+  const response = await fetch(`${SUPERVISOR_CORE}/api/states`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!response.ok) return []
+  const states = (await response.json()) as HaState[]
+  return states
+    .filter((s) => s.entity_id.startsWith("media_player."))
+    .map((s) => {
+      const name = s.attributes?.friendly_name || s.entity_id
+      const alexa = /alexa|echo|dot|spot/i.test(`${s.entity_id} ${name}`)
+      return { entityId: s.entity_id, name, state: s.state, alexa }
+    })
+    .filter((m) => (onlyAlexa ? m.alexa : true))
+}
+
+/** The friendly names of the active Alexa media players, for notify.alexa_media. */
+async function discoverAlexaTargets(): Promise<string[]> {
+  const players = await listMediaPlayers(true)
+  return players.filter((m) => m.state !== "unavailable").map((m) => m.name)
 }
