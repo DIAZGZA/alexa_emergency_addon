@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.3.2
+- **Arreglo del reinicio en bucle:** quitado `output: standalone` de `next.config.js`.
+  Chocaba con `next start` (que es lo que arranca el add-on) y hacía que el contenedor
+  se reiniciara una y otra vez. Ahora `next start` sirve el panel correctamente.
+
 ## 1.3.1
 - **Arreglo de build:** faltaba el texto en español de los botones «Estoy bien / Pedir ayuda»
   en `confirmation-prompt.tsx` (al añadir el idioma `es` el *type-check* lo exigía).
