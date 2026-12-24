@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.3.1
+- **Arreglo de build:** faltaba el texto en español de los botones «Estoy bien / Pedir ayuda»
+  en `confirmation-prompt.tsx` (al añadir el idioma `es` el *type-check* lo exigía).
+- Retirada la clave `eslint` de `next.config.js` (Next 16 ya no la admite).
+
 ## 1.3.0
 - **Español añadido** a los avisos: nuevo pack de idioma `es` (con el 112 de España) y
   **voz grabada en español** (15 clips en `public/audio/monitor/es`, voz neuronal).

@@ -27,6 +27,11 @@ const labels: Record<
     help: "اطلب المساعدة",
     secondsLeft: (s) => `سأطلب المساعدة خلال ${s} ثانية إذا لم تُجب.`,
   },
+  es: {
+    fine: "Estoy bien",
+    help: "Pedir ayuda",
+    secondsLeft: (s) => `Pediré ayuda en ${s} s si no respondes.`,
+  },
 }
 
 type Props = {
